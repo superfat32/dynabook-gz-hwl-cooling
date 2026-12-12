@@ -8,6 +8,16 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32.SafeHandles;
 
+internal static class Ui
+{
+    private static readonly string systemLanguage = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    internal static int Language = systemLanguage == "ja" ? 0 : systemLanguage == "zh" ? 1 : 2;
+    internal static string Text(string ja, string zh, string en)
+    {
+        return Language == 0 ? ja : Language == 1 ? zh : en;
+    }
+}
+
 internal static class CoolingMode
 {
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
@@ -26,7 +36,7 @@ internal static class CoolingMode
             if (String.Equals(Convert.ToString(system["Manufacturer"]).Trim(), "Dynabook Inc.", StringComparison.OrdinalIgnoreCase)
                 && String.Equals(Convert.ToString(system["Model"]).Trim(), "dynabook GZ/HWL", StringComparison.OrdinalIgnoreCase)) return;
         }
-        throw new InvalidOperationException("此工具仅适用于已验证的 dynabook GZ/HWL。");
+        throw new InvalidOperationException(Ui.Text("このツールの対応機種は dynabook GZ/HWL です。", "此工具仅适用于已验证的 dynabook GZ/HWL。", "This tool supports the dynabook GZ/HWL only."));
     }
 
     private static int Command(int? target)
@@ -35,7 +45,7 @@ internal static class CoolingMode
         int[] words = { target.HasValue ? 0xff00 : 0xfe00, 0x7f, target.GetValueOrDefault(), 0, 0, 0 };
         using (var device = CreateFile(@"\\.\DVALZ", 0x80000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero))
         {
-            if (device.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error(), "无法打开 Dynabook 原厂驱动 DVALZ。");
+            if (device.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error(), Ui.Text("Dynabook の DVALZ ドライバーに接続できません。", "无法打开 Dynabook 原厂驱动 DVALZ。", "Could not open the Dynabook DVALZ driver."));
             var pin = GCHandle.Alloc(words, GCHandleType.Pinned);
             try
             {
@@ -44,7 +54,7 @@ internal static class CoolingMode
                 if (!DeviceIoControl(device, 0x222880, addr, 24, addr, 24, out returned, IntPtr.Zero))
                     throw new Win32Exception(Marshal.GetLastWin32Error());
                 if (returned != 24 || words[0] != 0 || words[1] != 0x7f)
-                    throw new InvalidOperationException(String.Format("原厂接口返回异常（状态 0x{0:X}，长度 {1}）。", words[0], returned));
+                    throw new InvalidOperationException(String.Format(Ui.Text("ドライバーの応答が無効です（状態 0x{0:X}、長さ {1}）。", "原厂接口返回异常（状态 0x{0:X}，长度 {1}）。", "Unexpected driver response (status 0x{0:X}, length {1})."), words[0], returned));
                 return words[2];
             }
             finally { pin.Free(); }
@@ -72,24 +82,37 @@ internal sealed class ModeWindow : Form
     private readonly Label status = new Label();
     private readonly Button mode0 = new Button(), mode1 = new Button(), refresh = new Button();
     private bool busy, supported;
+    private readonly ComboBox languages = new ComboBox();
 
     internal ModeWindow()
     {
-        Text = "Dynabook 散热档位";
+
         AutoScaleMode = AutoScaleMode.Font;
-        Font = new Font("Microsoft YaHei UI", 10);
-        ClientSize = new Size(456, 220);
+        Font = new Font(SystemFonts.MessageBoxFont.FontFamily, 10);
+        ClientSize = new Size(500, 250);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        current.SetBounds(20, 16, 416, 48);
+        current.SetBounds(20, 57, 460, 46);
         current.Font = new Font(Font.FontFamily, 19, FontStyle.Bold);
-        current.Text = "正在读取档位…";
-        Configure(mode0, "切到 0 档", 20);
-        Configure(mode1, "切到 1 档", 164);
-        Configure(refresh, "刷新", 308);
-        status.SetBounds(20, 132, 416, 78);
-        Controls.AddRange(new Control[] { current, mode0, mode1, refresh, status });
+        current.Text = Ui.Text("冷却モードを読み取り中…", "正在读取档位…", "Reading cooling mode…");
+        Configure(mode0, 20);
+        Configure(mode1, 176);
+        Configure(refresh, 332);
+        status.SetBounds(20, 169, 460, 70);
+        languages.DropDownStyle = ComboBoxStyle.DropDownList;
+        languages.AccessibleName = "Language / 言語 / 语言";
+        languages.Items.AddRange(new object[] { "日本語", "简体中文", "English" });
+        languages.SetBounds(332, 15, 148, 32);
+        languages.SelectedIndex = Ui.Language;
+        ApplyLanguage();
+        languages.SelectedIndexChanged += async (sender, args) =>
+        {
+            Ui.Language = languages.SelectedIndex;
+            ApplyLanguage();
+            await UpdateMode(null);
+        };
+        Controls.AddRange(new Control[] { current, mode0, mode1, refresh, status, languages });
         mode0.Click += async (s,e) => await UpdateMode(0);
         mode1.Click += async (s,e) => await UpdateMode(1);
         refresh.Click += async (s,e) => await UpdateMode(null);
@@ -97,10 +120,18 @@ internal sealed class ModeWindow : Form
         FormClosing += (s,e) => { if (busy) e.Cancel = true; };
     }
 
-    private static void Configure(Button button, string caption, int left)
+    private void ApplyLanguage()
     {
-        button.Text = caption;
-        button.SetBounds(left, 76, 128, 40);
+        Text = Ui.Text("Dynabook 冷却モード", "Dynabook 散热档位", "Dynabook Cooling Mode");
+        mode0.Text = Ui.Text("モード 0 に切替", "切到 0 档", "Switch to mode 0");
+        mode1.Text = Ui.Text("モード 1 に切替", "切到 1 档", "Switch to mode 1");
+        refresh.Text = Ui.Text("更新", "刷新", "Refresh");
+    }
+
+    private static void Configure(Button button, int left)
+    {
+
+        button.SetBounds(left, 112, 148, 40);
         button.Enabled = false;
     }
 
@@ -108,26 +139,26 @@ internal sealed class ModeWindow : Form
     {
         if (busy) return;
         busy = true;
-        mode0.Enabled = mode1.Enabled = refresh.Enabled = false;
-        status.Text = target.HasValue ? "正在切换并读回档位…" : "正在查询原厂接口…";
+        mode0.Enabled = mode1.Enabled = refresh.Enabled = languages.Enabled = false;
+        status.Text = target.HasValue ? Ui.Text("切り替えて設定を確認中…", "正在切换并读回档位…", "Switching and verifying…") : Ui.Text("ドライバーに問い合わせ中…", "正在查询原厂接口…", "Querying the driver…");
         int? actual = null;
         try
         {
             if (!supported) { await Task.Run((Action)CoolingMode.CheckModel); supported = true; }
             actual = await Task.Run(() => target.HasValue ? CoolingMode.SwitchAndRead(target.Value) : CoolingMode.Read());
-            current.Text = "当前档位   " + actual + " 档";
-            string message = !target.HasValue ? "已读回当前档位" : actual == target ? "已确认切换到 " + target + " 档" : "切换未确认，实际读回 " + actual + " 档";
+            current.Text = String.Format(Ui.Text("現在のモード　{0}", "当前档位   {0} 档", "Current mode   {0}"), actual);
+            string message = !target.HasValue ? Ui.Text("現在の設定を確認しました", "已读回当前档位", "Current mode verified") : actual == target ? String.Format(Ui.Text("モード {0} への切り替えを確認しました", "已确认切换到 {0} 档", "Switch to mode {0} verified"), target) : String.Format(Ui.Text("切り替えを確認できません。現在のモードは {0} です。", "切换未确认，实际读回 {0} 档", "Switch unconfirmed. Driver reports mode {0}."), actual);
             status.Text = message + "   ·   " + DateTime.Now.ToString("HH:mm:ss");
         }
         catch (Exception error)
         {
-            current.Text = "当前档位未知";
-            status.Text = (target.HasValue ? "切换结果待确认。 " : "") + error.Message + " 请点击刷新重读。";
+            current.Text = Ui.Text("現在のモードは不明です", "当前档位未知", "Current mode unknown");
+            status.Text = (target.HasValue ? Ui.Text("切り替え結果を確認できませんでした。 ", "切换结果待确认。 ", "Switch could not be verified. ") : "") + error.Message + Ui.Text(" ［更新］で再確認してください。", " 请点击刷新重读。", " Click Refresh to try again.");
         }
         finally
         {
             busy = false;
-            refresh.Enabled = true;
+            refresh.Enabled = languages.Enabled = true;
             mode0.Enabled = actual.HasValue && actual != 0;
             mode1.Enabled = actual.HasValue && actual != 1;
         }
@@ -140,7 +171,7 @@ internal sealed class ModeWindow : Form
         {
             bool acquired;
             try { acquired = mutex.WaitOne(0); } catch (AbandonedMutexException) { acquired = true; }
-            if (!acquired) { MessageBox.Show("散热档位窗口已打开。"); return; }
+            if (!acquired) { MessageBox.Show(Ui.Text("冷却モードのウィンドウは既に開いています。", "散热档位窗口已打开。", "The cooling mode window is already open.")); return; }
             try
             {
                 Application.EnableVisualStyles();
