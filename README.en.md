@@ -2,7 +2,7 @@
 
 [日本語](README.md) · [简体中文](README.zh-CN.md) · [English](README.en.md)
 
-**[Download the Windows x64 executable](https://github.com/superfat32/dynabook-gz-hwl-cooling/raw/refs/heads/main/DynabookCooling.exe)**
+**[Download the Windows x64 executable](https://github.com/superfat32/dynabook-gz-hwl-cooling/releases/latest/download/DynabookCooling.exe)**
 
 Switch the laptop’s built-in cooling profile with one click to give the CPU more headroom under sustained load. On our test unit, mode 0 raised sustained CPU package power from about **17 W to 20 W** and increased SHA-256 throughput by about **12%**. During light use, clock speed and power still adjust to demand.
 

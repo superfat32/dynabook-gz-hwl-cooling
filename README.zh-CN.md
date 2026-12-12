@@ -2,7 +2,7 @@
 
 [日本語](README.md) · [简体中文](README.zh-CN.md) · [English](README.en.md)
 
-**[下载 Windows 64 位 EXE](https://github.com/superfat32/dynabook-gz-hwl-cooling/raw/refs/heads/main/DynabookCooling.exe)**
+**[下载 Windows 64 位 EXE](https://github.com/superfat32/dynabook-gz-hwl-cooling/releases/latest/download/DynabookCooling.exe)**
 
 一键切换 Dynabook 原厂散热模式，让 CPU 在持续重载时用上更多功耗余量。在测试机上，切到 0 档后，持续满载功耗从约 **17 W 升至 20 W**，SHA-256 吞吐量提高约 **12%**。轻负载时 CPU 仍按需调频、调整功耗。
 

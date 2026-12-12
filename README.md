@@ -2,7 +2,7 @@
 
 [日本語](README.md) · [简体中文](README.zh-CN.md) · [English](README.en.md)
 
-**[Windows 64 ビット版をダウンロード（EXE）](https://github.com/superfat32/dynabook-gz-hwl-cooling/raw/refs/heads/main/DynabookCooling.exe)**
+**[Windows 64 ビット版をダウンロード（EXE）](https://github.com/superfat32/dynabook-gz-hwl-cooling/releases/latest/download/DynabookCooling.exe)**
 
 純正の冷却モードをワンクリックで切り替え、高負荷が続く場面で CPU が使える電力を増やします。検証機ではモード 0 にすると、持続負荷時の CPU 電力が約 **17 W から 20 W** に上がり、SHA-256 の処理量が約 **12%** 増えました。軽い作業では引き続き、負荷に応じてクロックと消費電力が変わります。
 
