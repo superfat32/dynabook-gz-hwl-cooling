@@ -8,6 +8,8 @@ Open `DynabookCooling.exe` to see the current cooling mode. Choose **Switch to m
 
 The language menu in the upper right offers Japanese, Simplified Chinese and English. Each launch uses the Windows display language, with English as the fallback.
 
+**Mode 0 gives the CPU more power headroom under sustained load.** On this unit, sustained CPU package power rose from about 17 W in mode 1 to about 20 W in mode 0. Under light workloads, the CPU still adjusts its clock speed and power draw to demand. For example, in mode 0 we recorded about 10.8 W at 9% CPU utilization. The tool requests an OEM cooling profile. The underlying firmware limit has yet to be identified.
+
 ## Why this project exists
 
 This started with an i7-1360P laptop taking longer than expected to finish the same task as a cloud PC. On AC power with Windows set to Best performance, the laptop's CPU package power settled near 17 W under sustained load. ThrottleStop still reported a 28 W long-term power limit (PL1). To understand the gap, we logged temperatures and power limits and traced the cooling controls in the BIOS ACPI code.
