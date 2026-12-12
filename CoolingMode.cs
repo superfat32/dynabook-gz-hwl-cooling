@@ -122,7 +122,7 @@ internal sealed class ModeWindow : Form
 
     private void ApplyLanguage()
     {
-        Text = Ui.Text("Dynabook 冷却モード", "Dynabook 散热档位", "Dynabook Cooling Mode");
+        Text = Ui.Text("Dynabook GZ/HWL パフォーマンス向上ツール", "Dynabook GZ/HWL 性能突破工具", "Dynabook GZ/HWL Performance Boost");
         mode0.Text = Ui.Text("モード 0 に切替", "切到 0 档", "Switch to mode 0");
         mode1.Text = Ui.Text("モード 1 に切替", "切到 1 档", "Switch to mode 1");
         refresh.Text = Ui.Text("更新", "刷新", "Refresh");
